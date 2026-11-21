@@ -14,5 +14,8 @@ export const wordTilesText = {
     "visual": {
       "eyebrow": "Words"
     }
-  }
+  },
+  es: { displayName: "Fichas de palabras", description: "Formen palabras en un tablero compartido y aprovechen las casillas de premio.", visual: { eyebrow: "Palabras" } },
+  fr: { displayName: "Lettres en jeu", description: "Posez des mots sur un plateau commun et profitez des cases bonus.", visual: { eyebrow: "Mots" } },
+  "pt-BR": { displayName: "Palavras no tabuleiro", description: "Formem palavras em um tabuleiro compartilhado e aproveitem as casas bônus.", visual: { eyebrow: "Palavras" } }
 } as const satisfies LocalizedGameTextMap;

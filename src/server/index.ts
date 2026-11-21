@@ -59,6 +59,7 @@ interface WordTilesRuntimePlayer {
 }
 
 interface WordTilesRuntimeState extends BaseRoundState {
+  tileLanguage?: SupportedLanguage;
   board: Array<Array<WordTilesPlacedTileState | null>>;
   players: Record<string, WordTilesRuntimePlayer>;
   playerOrder: string[];
@@ -104,10 +105,10 @@ interface WordTilesPendingMoveRuntimeState extends WordTilesPendingMoveState {
 interface WordTilesActiveTurnRuntimeState extends WordTilesActiveTurnState {}
 
 function normalizeWordTilesLetter(letter: string): string {
-  return Array.from(letter.trim().toLocaleUpperCase("de-DE"))[0] ?? "";
+  return Array.from(letter.trim().normalize("NFC").toUpperCase())[0] ?? "";
 }
 
-const wordTilesText = {
+const wordTilesTextBase = {
   de: {
     intro: "Word Tiles: Lege Woerter auf dem gemeinsamen Brett.",
     start: (name: string) => `${name} beginnt. Erstes Wort muss ueber den Stern in der Mitte.`,
@@ -212,11 +213,48 @@ const wordTilesText = {
     disconnectTimeout: (name: string) => `${name} has been disconnected for too long.`,
     turnSkipped: (name: string) => `${name}'s turn is skipped.`
   }
-} satisfies Record<SupportedLanguage, Record<string, unknown>>;
+};
+
+type WordTilesText = typeof wordTilesTextBase.en;
+const wordTilesText: Record<SupportedLanguage, WordTilesText> = {
+  ...wordTilesTextBase,
+  es: { ...wordTilesTextBase.en,
+    intro: "Fichas de palabras: formen palabras en el tablero compartido.", start: (name: string) => `${name} empieza. La primera palabra debe cruzar la estrella central.`,
+    notYourTurn: "No es tu turno.", pendingMoveActive: "Resuelve primero la jugada pendiente.", finishTurnFirst: "Termina primero tu turno actual.", noPendingMove: "No hay ninguna jugada pendiente.", stalePendingMove: "Esa jugada pendiente ya no está vigente.",
+    cannotChallengeOwn: "No puedes impugnar tu propia jugada.", cannotAcceptOwn: "No tienes que aceptar tu propia jugada.", alreadyAccepted: "Ya aceptaste esta jugada.", alreadyChallenged: "Esta jugada ya fue impugnada.", notPendingPlayer: "Solo quien colocó la jugada puede resolverla.", notChallenged: "Solo puedes retirar una jugada después de que la impugnen.",
+    noActiveTurn: "Primero coloca una palabra aceptada o pasa.", noTiles: "Coloca al menos una ficha.", badLine: "Las fichas nuevas deben ir en una fila o columna recta.", badGap: "No puede quedar un espacio vacío entre las fichas nuevas.", occupied: "Esa casilla ya está ocupada.", unknownTile: "Esa ficha no está en tu atril.", duplicateTile: "Usaste una ficha dos veces.", duplicateCell: "Hay dos fichas en la misma casilla.", badBlank: "Elige una letra válida para la ficha comodín.", badLetter: "La letra no coincide con la ficha.", firstCenter: "La primera palabra debe tocar la estrella central.", firstTooShort: "La primera palabra debe tener al menos dos letras.", mustConnect: "Tu jugada debe conectar con una ficha existente.", noWord: "Estas fichas no forman una palabra nueva.",
+    pendingMove: (name: string, score: number, words: string[]) => `${name} coloca ${words.join(", ")} por ${score} puntos. Los demás pueden aceptar o impugnar.`, acceptedWaiting: (name: string, accepted: number, required: number) => `${name} acepta. Esperando ${accepted}/${required} aceptaciones.`, acceptedMove: (name: string, score: number) => `Todos aceptan. ${name} puede seguir jugando o terminar con ${score} puntos.`, challenged: (challengerName: string, playerName: string) => `${challengerName} impugna la palabra de ${playerName}. Revísenla y decidan.`,
+    played: (name: string, score: number, words: string[]) => `${name} suma ${score} puntos con ${words.join(", ")}.`, finished: (name: string, score: number, words: string[]) => `${name} termina el turno con ${words.join(", ")} por ${score} puntos.`, recalled: (name: string) => `${name} retira la jugada.`, bingo: "¡Bingo! Colocaste las siete fichas.", pass: (name: string) => `${name} pasa.`, exchange: (name: string, count: number) => `${name} cambia ${count} ficha${count === 1 ? "" : "s"}.`, exchangeEmpty: "Elige al menos una ficha para cambiar.", exchangeBag: "No quedan suficientes fichas en la bolsa.", gameOver: (name: string) => `${name} gana la partida.`, draw: "La partida termina en empate.", acceptNotRequired: "Tu aceptación no es necesaria para esta jugada.", disconnectTimeout: (name: string) => `${name} lleva demasiado tiempo desconectado.`, turnSkipped: (name: string) => `Se salta el turno de ${name}.`
+  },
+  fr: { ...wordTilesTextBase.en,
+    intro: "Lettres en jeu : posez des mots sur le plateau commun.", start: (name: string) => `À ${name} de commencer. Le premier mot doit passer par l’étoile centrale.`,
+    notYourTurn: "Ce n’est pas votre tour.", pendingMoveActive: "Résolvez d’abord le coup en attente.", finishTurnFirst: "Terminez d’abord votre tour en cours.", noPendingMove: "Aucun coup n’est en attente.", stalePendingMove: "Ce coup n’est plus d’actualité.",
+    cannotChallengeOwn: "Vous ne pouvez pas contester votre propre coup.", cannotAcceptOwn: "Vous n’avez pas à accepter votre propre coup.", alreadyAccepted: "Vous avez déjà accepté ce coup.", alreadyChallenged: "Ce coup a déjà été contesté.", notPendingPlayer: "Seule la personne qui a posé les lettres peut décider.", notChallenged: "Un coup ne peut être retiré qu’après une contestation.",
+    noActiveTurn: "Posez d’abord un mot accepté ou passez.", noTiles: "Posez au moins une lettre.", badLine: "Les nouvelles lettres doivent être sur une ligne ou une colonne.", badGap: "Il ne doit pas y avoir de case vide entre les nouvelles lettres.", occupied: "Cette case est déjà occupée.", unknownTile: "Cette lettre n’est pas sur votre chevalet.", duplicateTile: "Une lettre a été utilisée deux fois.", duplicateCell: "Deux lettres sont sur la même case.", badBlank: "Choisissez une lettre valide pour le joker.", badLetter: "La lettre ne correspond pas à la tuile.", firstCenter: "Le premier mot doit toucher l’étoile centrale.", firstTooShort: "Le premier mot doit contenir au moins deux lettres.", mustConnect: "Votre coup doit rejoindre une lettre déjà posée.", noWord: "Ces lettres ne forment pas de nouveau mot.",
+    pendingMove: (name: string, score: number, words: string[]) => `${name} pose ${words.join(", ")} pour ${score} points. Les autres peuvent accepter ou contester.`, acceptedWaiting: (name: string, accepted: number, required: number) => `${name} accepte. En attente de ${accepted}/${required} acceptations.`, acceptedMove: (name: string, score: number) => `Tout le monde accepte. ${name} peut continuer ou terminer avec ${score} points.`, challenged: (challengerName: string, playerName: string) => `${challengerName} conteste le mot de ${playerName}. Vérifiez-le et décidez.`,
+    played: (name: string, score: number, words: string[]) => `${name} marque ${score} points avec ${words.join(", ")}.`, finished: (name: string, score: number, words: string[]) => `${name} termine son tour avec ${words.join(", ")} pour ${score} points.`, recalled: (name: string) => `${name} retire son coup.`, bingo: "Bingo ! Les sept lettres sont posées.", pass: (name: string) => `${name} passe.`, exchange: (name: string, count: number) => `${name} échange ${count} lettre${count === 1 ? "" : "s"}.`, exchangeEmpty: "Choisissez au moins une lettre à échanger.", exchangeBag: "Il ne reste pas assez de lettres dans le sac.", gameOver: (name: string) => `${name} remporte la partie.`, draw: "La partie se termine sur une égalité.", acceptNotRequired: "Votre acceptation n’est pas requise pour ce coup.", disconnectTimeout: (name: string) => `${name} est déconnecté depuis trop longtemps.`, turnSkipped: (name: string) => `Le tour de ${name} est passé.`
+  },
+  "pt-BR": { ...wordTilesTextBase.en,
+    intro: "Palavras no tabuleiro: formem palavras no tabuleiro compartilhado.", start: (name: string) => `${name} começa. A primeira palavra precisa passar pela estrela central.`,
+    notYourTurn: "Não é a sua vez.", pendingMoveActive: "Resolva primeiro a jogada pendente.", finishTurnFirst: "Termine seu turno atual primeiro.", noPendingMove: "Não há jogada pendente.", stalePendingMove: "Essa jogada pendente não está mais valendo.",
+    cannotChallengeOwn: "Você não pode questionar a própria jogada.", cannotAcceptOwn: "Você não precisa aceitar a própria jogada.", alreadyAccepted: "Você já aceitou essa jogada.", alreadyChallenged: "Essa jogada já foi questionada.", notPendingPlayer: "Só quem colocou a jogada pode decidir.", notChallenged: "Só dá para retirar uma jogada depois que ela for questionada.",
+    noActiveTurn: "Primeiro coloque uma palavra aceita ou passe.", noTiles: "Coloque pelo menos uma peça.", badLine: "As peças novas precisam ficar na mesma linha ou coluna.", badGap: "Não pode haver espaços vazios entre as peças novas.", occupied: "Essa casa já está ocupada.", unknownTile: "Essa peça não está no seu suporte.", duplicateTile: "Uma peça foi usada duas vezes.", duplicateCell: "Há duas peças na mesma casa.", badBlank: "Escolha uma letra válida para a peça coringa.", badLetter: "A letra não corresponde à peça.", firstCenter: "A primeira palavra precisa tocar a estrela central.", firstTooShort: "A primeira palavra precisa ter pelo menos duas letras.", mustConnect: "Sua jogada precisa se conectar a uma peça que já está no tabuleiro.", noWord: "Essas peças não formam uma palavra nova.",
+    pendingMove: (name: string, score: number, words: string[]) => `${name} colocou ${words.join(", ")} por ${score} pontos. As outras pessoas podem aceitar ou questionar.`, acceptedWaiting: (name: string, accepted: number, required: number) => `${name} aceitou. Aguardando ${accepted}/${required} confirmações.`, acceptedMove: (name: string, score: number) => `Todo mundo aceitou. ${name} pode continuar ou encerrar com ${score} pontos.`, challenged: (challengerName: string, playerName: string) => `${challengerName} questionou a palavra de ${playerName}. Confiram e decidam.`,
+    played: (name: string, score: number, words: string[]) => `${name} fez ${score} pontos com ${words.join(", ")}.`, finished: (name: string, score: number, words: string[]) => `${name} encerrou o turno com ${words.join(", ")} por ${score} pontos.`, recalled: (name: string) => `${name} retirou a jogada.`, bingo: "Bingo! Colocou as sete peças.", pass: (name: string) => `${name} passou.`, exchange: (name: string, count: number) => `${name} trocou ${count} peça${count === 1 ? "" : "s"}.`, exchangeEmpty: "Escolha pelo menos uma peça para trocar.", exchangeBag: "Não há peças suficientes no saco para trocar.", gameOver: (name: string) => `${name} venceu a partida.`, draw: "A partida terminou empatada.", acceptNotRequired: "Sua confirmação não é necessária para esta jogada.", disconnectTimeout: (name: string) => `${name} está desconectado há muito tempo.`, turnSkipped: (name: string) => `O turno de ${name} foi pulado.`
+  }
+};
 
 function textFor(language: SupportedLanguage) {
   return wordTilesText[language] ?? wordTilesText.de;
 }
+
+const moveLabels = {
+  de: { pass: "Gepasst", exchange: "Getauscht", player: "Spieler" },
+  en: { pass: "Pass", exchange: "Exchange", player: "Player" },
+  es: { pass: "Pasó", exchange: "Cambio de fichas", player: "Jugador" },
+  fr: { pass: "Tour passé", exchange: "Échange de lettres", player: "Joueur" },
+  "pt-BR": { pass: "Passou", exchange: "Troca de peças", player: "Jogador" }
+} satisfies Record<SupportedLanguage, { pass: string; exchange: string; player: string }>;
 
 function cellKey(x: number, y: number): string {
   return `${x}:${y}`;
@@ -370,7 +408,7 @@ function preparePlacements(
     const normalizedLetter = normalizeWordTilesLetter(inputPlacement.letter);
 
     if (rackTile.isBlank) {
-      if (!wordTilesBlankLettersFor(language).includes(normalizedLetter)) {
+      if (!wordTilesBlankLettersFor(state.tileLanguage ?? language).includes(normalizedLetter)) {
         return { ok: false, error: text.badBlank as string };
       }
     } else if (normalizedLetter !== rackTile.letter) {
@@ -1269,7 +1307,7 @@ function handlePass(
       words: [],
       placements: [],
       bingo: false,
-      reason: context.language === "en" ? "Pass" : "Gepasst"
+      reason: moveLabels[context.language].pass
     },
     lastError: undefined,
     message: (text.pass as (name: string) => string)(activePlayer.name),
@@ -1351,7 +1389,7 @@ function handleExchange(
       words: [],
       placements: [],
       bingo: false,
-      reason: context.language === "en" ? "Exchange" : "Getauscht"
+      reason: moveLabels[context.language].exchange
     },
     lastError: undefined,
     message: (text.exchange as (name: string, count: number) => string)(activePlayer.name, tileIds.length),
@@ -1368,7 +1406,7 @@ function handleExchange(
 function createRuntimeState(context: ServerGameContext): WordTilesRuntimeState {
   const shuffledBag = shuffle(createWordTilesBag(context.language));
   const runtime = createRuntimePlayers(context, shuffledBag);
-  const activePlayerName = context.players[0]?.name ?? (context.language === "en" ? "Player" : "Spieler");
+  const activePlayerName = context.players[0]?.name ?? (moveLabels[context.language] ?? moveLabels.de).player;
   const text = textFor(context.language);
 
   return {
@@ -1376,6 +1414,7 @@ function createRuntimeState(context: ServerGameContext): WordTilesRuntimeState {
       durationMs: roundPhaseDurations.roundIntroMs,
       message: text.intro as string
     }),
+    tileLanguage: context.language,
     board: createEmptyBoard(),
     players: runtime.players,
     playerOrder: runtime.playerOrder,
@@ -1444,7 +1483,8 @@ function buildPublicState(state: WordTilesRuntimeState, context: ServerGameConte
     activeTurn: state.activeTurn,
     // Fehler sind privat und werden nur dem Verursacher im Controller-State gezeigt.
     lastError: undefined,
-    tileValues: wordTilesLetterValuesFor(context.language)
+    tileValues: wordTilesLetterValuesFor(state.tileLanguage ?? context.language),
+    blankLetters: wordTilesBlankLettersFor(state.tileLanguage ?? context.language)
   };
 }
 

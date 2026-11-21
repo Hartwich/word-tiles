@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import type { SupportedLanguage } from "@open-party-lab/game-core";
 import { wordTilesManifest } from "../manifest.js";
 import { tokens } from "./platformTheme.js";
 
@@ -46,7 +47,7 @@ interface ScoreEntryLike {
 interface RoundScreenState {
   phase: string | null;
   message: string | null;
-  language: "de" | "en";
+  language: SupportedLanguage;
   players: Array<{ id: string; name: string }>;
   entries: ScoreEntryLike[];
 }
@@ -65,7 +66,10 @@ const copy = {
     standings: "STANDINGS",
     noPoints: "No points yet.",
     waiting: "Ready up for the next round."
-  }
+  },
+  es: { getReady: "Empieza en breve", roundOver: "Fin de la partida", standings: "MARCADOR", noPoints: "Aún no hay puntos.", waiting: "Prepárate para la siguiente ronda." },
+  fr: { getReady: "Début imminent", roundOver: "Fin de la partie", standings: "SCORES", noPoints: "Pas encore de points.", waiting: "Préparez-vous pour la prochaine manche." },
+  "pt-BR": { getReady: "Começa em breve", roundOver: "Fim da partida", standings: "PLACAR", noPoints: "Ainda sem pontos.", waiting: "Prepare-se para a próxima rodada." }
 };
 
 /** Narrows the loosely typed host state this scene receives. */
@@ -105,7 +109,7 @@ function readState(input: unknown): RoundScreenState {
   return {
     phase,
     message: typeof state.game?.message === "string" ? state.game.message : null,
-    language: state.room?.language === "en" ? "en" : "de",
+    language: state.room?.language === "de" || state.room?.language === "en" || state.room?.language === "es" || state.room?.language === "fr" || state.room?.language === "pt-BR" ? state.room.language : "de",
     players,
     entries
   };

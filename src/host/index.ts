@@ -88,21 +88,21 @@ function bonusLabel(bonus: WordTilesBoardCellState["bonus"]): string {
 }
 
 function text(language?: SupportedLanguage) {
-  const en = language === "en";
+  const t = (de: string, en: string, es: string, fr: string, pt: string) => ({ de, en, es, fr, "pt-BR": pt })[language ?? "de"];
 
   return {
-    active: en ? "Turn" : "Am Zug",
-    bag: en ? "Bag" : "Beutel",
-    move: en ? "Move" : "Zug",
-    pendingMove: en ? "Open move" : "Offener Zug",
-    challengedBy: en ? "Challenged by" : "Angezweifelt von",
-    accepted: en ? "accepted" : "akzeptiert",
-    activeTurn: en ? "This turn" : "Dieser Zug",
-    lastMove: en ? "Last move" : "Letzter Zug",
-    waiting: en ? "Waiting for Word Tiles state." : "Warte auf Word-Tiles-Zustand.",
-    rack: en ? "Rack" : "Rack",
-    points: en ? "pts" : "Pkt.",
-    noMove: en ? "No move yet." : "Noch kein Zug."
+    active: t("Am Zug", "Turn", "Turno", "Tour", "Vez"),
+    bag: t("Beutel", "Bag", "Bolsa", "Sac", "Saco"),
+    move: t("Zug", "Move", "Jugada", "Coup", "Jogada"),
+    pendingMove: t("Offener Zug", "Open move", "Jugada pendiente", "Coup en attente", "Jogada pendente"),
+    challengedBy: t("Angezweifelt von", "Challenged by", "Impugnada por", "Contesté par", "Questionada por"),
+    accepted: t("akzeptiert", "accepted", "aceptada", "accepté", "aceita"),
+    activeTurn: t("Dieser Zug", "This turn", "Esta jugada", "Ce tour", "Esta jogada"),
+    lastMove: t("Letzter Zug", "Last move", "Última jugada", "Dernier coup", "Última jogada"),
+    waiting: t("Warte auf Word-Tiles-Zustand.", "Waiting for Word Tiles state.", "Esperando el estado de Fichas de palabras.", "En attente de l’état de Lettres en jeu.", "Aguardando o estado de Palavras no tabuleiro."),
+    rack: t("Rack", "Rack", "Atril", "Chevalet", "Suporte"),
+    points: t("Pkt.", "pts", "pts", "pts", "pts"),
+    noMove: t("Noch kein Zug.", "No move yet.", "Aún no hay jugadas.", "Aucun coup pour le moment.", "Ainda não houve jogadas.")
   };
 }
 

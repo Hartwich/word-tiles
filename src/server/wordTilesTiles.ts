@@ -1,10 +1,11 @@
 import type { WordTilesBonusType, WordTilesRackTileState } from "../protocol.js";
+import type { SupportedLanguage } from "@open-party-lab/game-core";
 
 export const wordTilesBoardSize = 15;
 export const wordTilesRackSize = 7;
 export const wordTilesBingoBonus = 50;
 
-export type WordTilesLanguage = "de" | "en";
+export type WordTilesLanguage = SupportedLanguage;
 
 const letterValuesDe: Record<string, number> = {
   A: 1,
@@ -69,6 +70,10 @@ const letterValuesEn: Record<string, number> = {
   "?": 0
 };
 
+const letterValuesEs: Record<string, number> = { A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8, K: 8, L: 1, M: 3, N: 1, Ñ: 8, O: 1, P: 3, Q: 5, R: 1, S: 1, T: 1, U: 1, V: 4, W: 8, X: 8, Y: 4, Z: 10, "?": 0 };
+const letterValuesFr: Record<string, number> = { A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8, K: 10, L: 1, M: 2, N: 1, O: 1, P: 3, Q: 8, R: 1, S: 1, T: 1, U: 1, V: 4, W: 10, X: 10, Y: 10, Z: 10, "?": 0 };
+const letterValuesPt: Record<string, number> = { A: 1, B: 3, C: 2, Ç: 3, D: 2, E: 1, F: 4, G: 4, H: 4, I: 1, J: 5, K: 8, L: 2, M: 1, N: 3, O: 1, P: 2, Q: 6, R: 1, S: 1, T: 1, U: 1, V: 2, W: 8, X: 8, Y: 8, Z: 3, "?": 0 };
+
 const tileDistributionDe: Array<{ letter: string; count: number }> = [
   { letter: "E", count: 15 },
   { letter: "N", count: 9 },
@@ -132,24 +137,31 @@ const tileDistributionEn: Array<{ letter: string; count: number }> = [
   { letter: "?", count: 2 }
 ];
 
+const tileDistributionEs = [{ letter: "A", count: 12 }, { letter: "E", count: 12 }, { letter: "O", count: 9 }, { letter: "S", count: 6 }, { letter: "N", count: 5 }, { letter: "R", count: 5 }, { letter: "U", count: 5 }, { letter: "I", count: 6 }, { letter: "L", count: 4 }, { letter: "T", count: 4 }, { letter: "D", count: 5 }, { letter: "G", count: 2 }, { letter: "B", count: 2 }, { letter: "C", count: 4 }, { letter: "M", count: 2 }, { letter: "P", count: 2 }, { letter: "H", count: 2 }, { letter: "F", count: 1 }, { letter: "V", count: 1 }, { letter: "Y", count: 1 }, { letter: "Q", count: 1 }, { letter: "J", count: 1 }, { letter: "Ñ", count: 1 }, { letter: "X", count: 1 }, { letter: "Z", count: 1 }, { letter: "?", count: 2 }];
+const tileDistributionFr = [{ letter: "E", count: 15 }, { letter: "A", count: 9 }, { letter: "I", count: 8 }, { letter: "N", count: 6 }, { letter: "O", count: 6 }, { letter: "R", count: 6 }, { letter: "S", count: 6 }, { letter: "T", count: 6 }, { letter: "U", count: 6 }, { letter: "L", count: 5 }, { letter: "D", count: 3 }, { letter: "M", count: 3 }, { letter: "P", count: 3 }, { letter: "C", count: 2 }, { letter: "V", count: 2 }, { letter: "G", count: 2 }, { letter: "F", count: 2 }, { letter: "B", count: 2 }, { letter: "H", count: 2 }, { letter: "Q", count: 1 }, { letter: "J", count: 1 }, { letter: "K", count: 1 }, { letter: "W", count: 1 }, { letter: "X", count: 1 }, { letter: "Y", count: 1 }, { letter: "Z", count: 1 }, { letter: "?", count: 2 }];
+const tileDistributionPt = [{ letter: "A", count: 14 }, { letter: "E", count: 11 }, { letter: "O", count: 10 }, { letter: "S", count: 7 }, { letter: "R", count: 6 }, { letter: "I", count: 6 }, { letter: "N", count: 5 }, { letter: "D", count: 5 }, { letter: "M", count: 5 }, { letter: "U", count: 5 }, { letter: "T", count: 4 }, { letter: "C", count: 4 }, { letter: "L", count: 3 }, { letter: "P", count: 3 }, { letter: "V", count: 2 }, { letter: "G", count: 2 }, { letter: "H", count: 2 }, { letter: "Q", count: 1 }, { letter: "B", count: 2 }, { letter: "F", count: 1 }, { letter: "J", count: 1 }, { letter: "Z", count: 1 }, { letter: "X", count: 1 }, { letter: "Ç", count: 1 }, { letter: "K", count: 1 }, { letter: "W", count: 1 }, { letter: "Y", count: 1 }, { letter: "?", count: 2 }];
+
 function resolveLanguage(language?: string): WordTilesLanguage {
-  return language === "en" ? "en" : "de";
+  return language === "de" || language === "en" || language === "es" || language === "fr" || language === "pt-BR" ? language : "de";
 }
 
 export function wordTilesLetterValuesFor(language?: string): Record<string, number> {
-  return resolveLanguage(language) === "en" ? letterValuesEn : letterValuesDe;
+  const resolved = resolveLanguage(language);
+  return resolved === "en" ? letterValuesEn : resolved === "es" ? letterValuesEs : resolved === "fr" ? letterValuesFr : resolved === "pt-BR" ? letterValuesPt : letterValuesDe;
 }
 
 export function wordTilesBlankLettersFor(language?: string): string[] {
   const base = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  return (resolveLanguage(language) === "en" ? base : `${base}ÄÖÜ`).split("");
+  const resolved = resolveLanguage(language);
+  return (resolved === "de" ? `${base}ÄÖÜ` : resolved === "es" ? `${base}Ñ` : resolved === "pt-BR" ? `${base}Ç` : base).split("");
 }
 
 // Rueckwaertskompatibler Alias (deutsche Werte).
 export const wordTilesLetterValues = letterValuesDe;
 
 export function createWordTilesBag(language?: string): WordTilesRackTileState[] {
-  const distribution = resolveLanguage(language) === "en" ? tileDistributionEn : tileDistributionDe;
+  const resolved = resolveLanguage(language);
+  const distribution = resolved === "en" ? tileDistributionEn : resolved === "es" ? tileDistributionEs : resolved === "fr" ? tileDistributionFr : resolved === "pt-BR" ? tileDistributionPt : tileDistributionDe;
   const values = wordTilesLetterValuesFor(language);
   const tiles: WordTilesRackTileState[] = [];
   let cursor = 1;

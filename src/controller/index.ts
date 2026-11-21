@@ -19,8 +19,9 @@ import {
   createWordTilesPlayInput,
   createWordTilesRecallInput
 } from "./wordTilesBindings.js";
+import type { SupportedLanguage } from "@open-party-lab/game-core";
 
-type SupportedLanguage = "de" | "en";
+const say = (language: SupportedLanguage, de: string, en: string, es: string, fr: string, pt: string) => ({ de, en, es, fr, "pt-BR": pt })[language];
 
 interface WordTilesLayoutModel {
   kind: "word_tiles_board";
@@ -46,6 +47,7 @@ interface WordTilesLayoutModel {
   activeTurn?: WordTilesActiveTurnState;
   lastError?: string;
   tileValues: Record<string, number>;
+  blankLetters?: string[];
   canAcceptPendingMove: boolean;
   canChallenge: boolean;
   canResolvePendingMove: boolean;
@@ -87,10 +89,10 @@ export function buildWordTilesControllerModel(context: ControllerGameRenderConte
   const { state, onInput } = context;
   const playerId = state.player?.id ?? "";
   const gameState = (state.game?.state ?? {}) as Partial<WordTilesControllerState>;
-  const en = state.room?.language === "en";
+  const language = state.room?.language ?? "de";
   const pendingMove = gameState.pendingMove;
   const activeTurn = gameState.activeTurn;
-  const activeName = gameState.activePlayerName ?? (en ? "waiting" : "warte");
+  const activeName = gameState.activePlayerName ?? say(language, "warte", "waiting", "en espera", "en attente", "aguardando");
   const score =
     gameState.players?.find((player) => player.playerId === playerId)?.score ??
     state.scoreboard?.entries.find((entry) => entry.playerId === playerId)?.total ??
@@ -102,17 +104,17 @@ export function buildWordTilesControllerModel(context: ControllerGameRenderConte
     title: "Word Tiles",
     subtitle: gameState.gameOver
       ? gameState.winnerName
-        ? `${en ? "Winner" : "Gewinner"}: ${gameState.winnerName}`
-        : en ? "Draw" : "Unentschieden"
+        ? `${say(language, "Gewinner", "Winner", "Ganador", "Gagnant", "Vencedor")}: ${gameState.winnerName}`
+        : say(language, "Unentschieden", "Draw", "Empate", "Égalité", "Empate")
       : pendingMove
         ? pendingMove.challengedByName
-          ? `${en ? "Challenged" : "Angezweifelt"}: ${pendingMove.playerName}`
-          : `${en ? "Open move" : "Offener Zug"}: ${pendingMove.playerName}`
+          ? `${say(language, "Angezweifelt", "Challenged", "Impugnada", "Contesté", "Questionada")}: ${pendingMove.playerName}`
+          : `${say(language, "Offener Zug", "Open move", "Jugada pendiente", "Coup en attente", "Jogada pendente")}: ${pendingMove.playerName}`
       : activeTurn
-        ? `${en ? "Turn score" : "Zugpunkte"}: ${activeTurn.score}`
-      : `${en ? "Turn" : "Zug"}: ${activeName}`,
-    helperText: state.game?.message ?? (en ? "Place a word." : "Lege ein Wort."),
-    language: state.room?.language,
+        ? `${say(language, "Zugpunkte", "Turn score", "Puntos de la jugada", "Points du coup", "Pontos da jogada")}: ${activeTurn.score}`
+      : `${say(language, "Zug", "Turn", "Turno", "Tour", "Vez")}: ${activeName}`,
+    helperText: state.game?.message ?? say(language, "Lege ein Wort.", "Place a word.", "Forma una palabra.", "Posez un mot.", "Forme uma palavra."),
+    language,
     disabled: state.game?.phase !== "playing" || !gameState.canAct,
     canAct: Boolean(gameState.canAct && state.game?.phase === "playing"),
     resetKey: [
@@ -140,6 +142,7 @@ export function buildWordTilesControllerModel(context: ControllerGameRenderConte
     activeTurn,
     lastError: gameState.lastError,
     tileValues: gameState.tileValues ?? {},
+    blankLetters: gameState.blankLetters,
     canAcceptPendingMove: Boolean(gameState.canAcceptPendingMove && state.game?.phase === "playing"),
     canChallenge: Boolean(gameState.canChallenge && state.game?.phase === "playing"),
     canResolvePendingMove: Boolean(gameState.canResolvePendingMove && state.game?.phase === "playing"),
