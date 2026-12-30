@@ -14,6 +14,7 @@ export const wordTilesManifest = {
   supportsTeams: false,
   estimatedRoundDurationMs: 1_200_000,
   roundCompletionMode: "wait_for_ready",
+  broadcast: { reliableState: true },
   phaseDurations: {
     roundIntroMs: 1_500,
     countdownMs: 1_000,

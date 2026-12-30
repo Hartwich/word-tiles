@@ -1493,30 +1493,45 @@ function isDisconnectExpired(state: WordTilesRuntimeState, playerId: string, now
   return disconnectedAt !== undefined && now - disconnectedAt >= wordTilesDisconnectGraceMs;
 }
 
+function isPlayerConnected(players: ServerGameContext["players"], playerId: string): boolean {
+  for (const player of players) {
+    if (player.id === playerId) {
+      return player.connected;
+    }
+  }
+  return false;
+}
+
 function syncDisconnectTimestamps(
   state: WordTilesRuntimeState,
   context: ServerGameContext
 ): WordTilesRuntimeState {
-  let changed = false;
-  const next: Record<string, number> = { ...state.disconnectedAtByPlayerId };
-  const liveById = new Map(context.players.map((player) => [player.id, player]));
-
+  let hasChange = false;
   for (const playerId of state.playerOrder) {
     // Spieler, die den Raum ganz verlassen haben, gelten ebenfalls als getrennt.
-    const connected = liveById.get(playerId)?.connected ?? false;
-
-    if (connected) {
-      if (next[playerId] !== undefined) {
-        delete next[playerId];
-        changed = true;
-      }
-    } else if (next[playerId] === undefined) {
-      next[playerId] = context.now;
-      changed = true;
+    const connected = isPlayerConnected(context.players, playerId);
+    const tracked = state.disconnectedAtByPlayerId[playerId] !== undefined;
+    if (connected === tracked) {
+      hasChange = true;
+      break;
     }
   }
 
-  return changed ? { ...state, disconnectedAtByPlayerId: next } : state;
+  if (!hasChange) {
+    return state;
+  }
+
+  const next: Record<string, number> = { ...state.disconnectedAtByPlayerId };
+  for (const playerId of state.playerOrder) {
+    const connected = isPlayerConnected(context.players, playerId);
+    if (connected) {
+      delete next[playerId];
+    } else if (next[playerId] === undefined) {
+      next[playerId] = context.now;
+    }
+  }
+
+  return { ...state, disconnectedAtByPlayerId: next };
 }
 
 // Solange alle verbunden sind, gibt es keinerlei Zeitlimit. Erst wenn ein

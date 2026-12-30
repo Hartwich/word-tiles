@@ -135,6 +135,9 @@ function buildFallbackState(players: Array<{ id: string; name: string; color: st
 
 export class WordTilesHostScene extends Phaser.Scene {
   private unsubscribe?: () => void;
+  private resizeHandler?: () => void;
+  private lastState: HostAppStateLike | null = null;
+  private renderSignature = "";
 
   constructor() {
     super(wordTilesManifest.hostView);
@@ -145,44 +148,119 @@ export class WordTilesHostScene extends Phaser.Scene {
     const client = this.registry.get("hostClient") as HostClientLike;
 
     this.unsubscribe = client.subscribe((state) => {
-      // Intro and result screens belong to this game, not the platform.
-      if (renderRoundScreens(this, state)) {
-        return;
-      }
-
-      const language = state.room?.language;
-      const labels = text(language);
-      const gameState =
-        (state.game?.state as WordTilesPublicState | undefined) ??
-        buildFallbackState((state.room?.players ?? []).map((player) => ({
-          id: player.id,
-          name: player.name,
-          color: player.color,
-          connected: player.connected
-        })));
-
-      this.children.removeAll(true);
-      this.cameras.main.setBackgroundColor(tokens().color.background);
-
-      if (!gameState.board.length) {
-        this.add
-          .text(this.scale.width / 2, this.scale.height / 2, labels.waiting, {
-            fontFamily: hostTheme.bodyFont,
-            fontSize: "28px",
-            color: hostTheme.text
-          })
-          .setOrigin(0.5);
-        return;
-      }
-
-      this.renderBoard(gameState);
-      this.renderPanel(gameState, state.game?.message, language);
+      this.lastState = state;
+      this.renderState(state);
     });
+
+    this.resizeHandler = () => {
+      if (this.lastState) {
+        this.renderSignature = "";
+        this.renderState(this.lastState);
+      }
+    };
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeHandler);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribe?.();
       this.unsubscribe = undefined;
+      if (this.resizeHandler) {
+        this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeHandler);
+        this.resizeHandler = undefined;
+      }
+      this.lastState = null;
+      this.renderSignature = "";
     });
+  }
+
+  private renderState(state: HostAppStateLike): void {
+    // Intro and result screens belong to this game, not the platform.
+    if (renderRoundScreens(this, state)) {
+      this.renderSignature = "";
+      return;
+    }
+
+    const language = state.room?.language;
+    const labels = text(language);
+    const gameState =
+      (state.game?.state as WordTilesPublicState | undefined) ??
+      buildFallbackState((state.room?.players ?? []).map((player) => ({
+        id: player.id,
+        name: player.name,
+        color: player.color,
+        connected: player.connected
+      })));
+
+    const signature = this.buildRenderSignature(gameState, state.game?.message, language);
+    if (signature === this.renderSignature) {
+      return;
+    }
+    this.renderSignature = signature;
+
+    this.children.removeAll(true);
+    this.cameras.main.setBackgroundColor(tokens().color.background);
+
+    if (!gameState.board.length) {
+      this.add
+        .text(this.scale.width / 2, this.scale.height / 2, labels.waiting, {
+          fontFamily: hostTheme.bodyFont,
+          fontSize: "28px",
+          color: hostTheme.text
+        })
+        .setOrigin(0.5);
+      return;
+    }
+
+    this.renderBoard(gameState);
+    this.renderPanel(gameState, state.game?.message, language);
+  }
+
+  private buildRenderSignature(
+    gameState: WordTilesPublicState,
+    message?: string,
+    language?: SupportedLanguage
+  ): string {
+    const theme = tokens();
+    const boardSig = gameState.board
+      .filter((cell) => cell.tile || cell.recent)
+      .map((cell) =>
+        `${cell.x},${cell.y}:${cell.recent ? 1 : 0}:${cell.tile ? `${cell.tile.letter}:${cell.tile.score}:${cell.tile.isBlank ? 1 : 0}` : ""}`
+      )
+      .join(";");
+    const playersSig = gameState.players
+      .map((p) => `${p.playerId}:${p.name}:${p.score}:${p.rackCount}:${p.connected ? 1 : 0}`)
+      .join(",");
+    const activeTurnSig = gameState.activeTurn
+      ? `${gameState.activeTurn.playerName}:${gameState.activeTurn.score}:${gameState.activeTurn.bingoEligible ? 1 : 0}:${gameState.activeTurn.words.map((w) => `${w.word}:${w.score}`).join(",")}`
+      : "";
+    const pendingSig = gameState.pendingMove
+      ? `${gameState.pendingMove.playerName}:${gameState.pendingMove.score}:${gameState.pendingMove.challengedByName ?? ""}:${gameState.pendingMove.acceptedByPlayerIds.join(",")}:${gameState.pendingMove.requiredAcceptancePlayerIds.join(",")}:${gameState.pendingMove.words.map((w) => `${w.word}:${w.score}`).join(",")}`
+      : "";
+    const lastMoveSig = gameState.lastMove
+      ? `${gameState.lastMove.playerName}:${gameState.lastMove.score}:${gameState.lastMove.reason ?? ""}:${gameState.lastMove.bingo ? 1 : 0}:${gameState.lastMove.words.map((w) => `${w.word}:${w.score}`).join(",")}`
+      : "";
+
+    return [
+      this.scale.width,
+      this.scale.height,
+      theme.color.background,
+      theme.color.surface,
+      language ?? "de",
+      message ?? "",
+      gameState.board.length,
+      gameState.boardSize,
+      gameState.activePlayerId ?? "",
+      gameState.activePlayerName ?? "",
+      gameState.bagCount,
+      gameState.moveNumber,
+      gameState.consecutivePasses,
+      gameState.gameOver ? 1 : 0,
+      gameState.lastError ?? "",
+      boardSig,
+      playersSig,
+      activeTurnSig,
+      pendingSig,
+      lastMoveSig
+    ].join("|");
   }
 
   private renderBoard(state: WordTilesPublicState): void {
